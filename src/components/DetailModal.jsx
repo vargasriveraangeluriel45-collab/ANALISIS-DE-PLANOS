@@ -36,22 +36,22 @@ function BeforeAfterComparator({ item }) {
   };
 
   const handlePointerDown = (e) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
     setIsDragging(true);
     updatePosition(e.clientX);
   };
 
-  useEffect(() => {
+  const handlePointerMove = (e) => {
     if (!isDragging) return;
-    const handleMove = (e) => updatePosition(e.clientX);
-    const handleUp = () => setIsDragging(false);
+    updatePosition(e.clientX);
+  };
 
-    window.addEventListener('pointermove', handleMove);
-    window.addEventListener('pointerup', handleUp);
-    return () => {
-      window.removeEventListener('pointermove', handleMove);
-      window.removeEventListener('pointerup', handleUp);
-    };
-  }, [isDragging]);
+  const handlePointerUp = (e) => {
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    setIsDragging(false);
+  };
 
   const origSrc = origError
     ? getFallbackSvg(item, 'original')
@@ -74,7 +74,10 @@ function BeforeAfterComparator({ item }) {
       <div
         ref={containerRef}
         onPointerDown={handlePointerDown}
-        className="relative aspect-[16/11] w-full overflow-hidden select-none cursor-ew-resize bg-[#EAE7DF]"
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        className="relative aspect-[16/11] w-full overflow-hidden touch-none select-none cursor-ew-resize bg-[#EAE7DF]"
       >
         {/* Capa base: Imagen Analizada (Después) */}
         <img
@@ -82,12 +85,12 @@ function BeforeAfterComparator({ item }) {
           alt={`${item.nombre} — Analizada`}
           onError={() => setAnalizError(true)}
           draggable={false}
-          className="absolute inset-0 w-full h-full object-cover"
+          className="absolute inset-0 w-full h-full object-cover pointer-events-none"
         />
 
         {/* Capa superior recortada: Imagen Original (Antes) */}
         <div
-          className="absolute inset-0 overflow-hidden"
+          className="absolute inset-0 overflow-hidden pointer-events-none"
           style={{ clipPath: `inset(0 ${100 - sliderPos}% 0 0)` }}
         >
           <img
@@ -95,7 +98,7 @@ function BeforeAfterComparator({ item }) {
             alt={`${item.nombre} — Original`}
             onError={() => setOrigError(true)}
             draggable={false}
-            className="w-full h-full object-cover"
+            className="absolute inset-0 w-full h-full object-cover pointer-events-none"
           />
         </div>
 
